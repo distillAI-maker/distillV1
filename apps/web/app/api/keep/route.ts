@@ -3,6 +3,7 @@ import { database, type Database } from '@distill/data';
 import { z } from 'zod';
 import { progressSchema } from '../../../lib/progress/types';
 import { Journey } from '../../../src/server/journey';
+import { isReviewEmail } from '../../../src/server/review/account';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,6 +54,8 @@ export async function POST(request: Request) {
   if (!allowed(address)) return answer(false);
   try {
     const { email, progress } = inputSchema.parse(JSON.parse(text));
+    // App Review's demo account is made and filled by its own sign-in, never from an onboarding.
+    if (isReviewEmail(email)) return answer(false);
     const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data, error } = await admin.auth.admin.createUser({ email });
     if (error || !data.user) return answer(false);

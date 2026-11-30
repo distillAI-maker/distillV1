@@ -7,14 +7,16 @@ import { checkEmail } from '../../lib/email';
 import { useProgress } from '../../lib/progress/context';
 import { resumePath } from '../../lib/steps';
 import { useScreen } from '../../lib/track';
-import { requestMagicLink } from './actions';
+import { requestMagicLink, signInWithPassword } from './actions';
 import type { SignInState } from './actions';
 
 const initial: SignInState = { status: 'idle', email: '' };
 
 export function SignInForm({ expired }: { expired?: boolean }) {
   const [state, action, pending] = useActionState(requestMagicLink, initial);
+  const [pw, passwordAction, pwPending] = useActionState(signInWithPassword, initial);
   const id = useId();
+  const pwId = useId();
   const [email, setEmail] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [suggestion, setSuggestion] = useState<{ for: string; email: string } | null>(null);
@@ -36,6 +38,46 @@ export function SignInForm({ expired }: { expired?: boolean }) {
     }
     setProblem(null);
     setSuggestion(null);
+  }
+
+  // App Review's demo account: the one address that signs in with a password, never a link.
+  if (state.status === 'password') {
+    return (
+      <form action={passwordAction} className="ds-card si-card" aria-live="polite">
+        <h1>{copy.signIn.passwordTitle}</h1>
+        <p>{copy.signIn.passwordLine}</p>
+        <input type="hidden" name="email" value={state.email} autoComplete="username" />
+        <label className="sr-only" htmlFor={pwId}>
+          {copy.signIn.passwordLabel}
+        </label>
+        <input
+          id={pwId}
+          className="ds-field"
+          style={{ marginBottom: 10, background: '#fff' }}
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          placeholder={copy.signIn.passwordLabel}
+          required
+          autoFocus
+          aria-invalid={pw.message ? true : undefined}
+        />
+        {pw.message ? (
+          <p className="ds-error" role="alert" style={{ marginBottom: 10 }}>
+            {pw.message}
+          </p>
+        ) : null}
+        <button type="submit" className="ds-primary" disabled={pwPending} aria-busy={pwPending || undefined}>
+          {pwPending ? copy.signIn.signingIn : copy.signIn.passwordSend}
+          <Arrow />
+        </button>
+        <div className="ob-other">
+          <button type="button" className="ds-link" onClick={() => window.location.assign('/sign-in')}>
+            {copy.signIn.differentAddress}
+          </button>
+        </div>
+      </form>
+    );
   }
 
   if (state.status === 'sent') {

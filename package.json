@@ -28,6 +28,7 @@
     "ritual:show": "tsx apps/web/scripts/show-ritual.ts",
     "engine:backfill": "tsx apps/web/scripts/backfill-person.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
+    "review:account": "bash apps/web/scripts/review-account.sh",
     "test": "vitest run",
     "tone-lint": "tsx scripts/tone-lint.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm catalog:check && pnpm tone-lint && pnpm sim:check"

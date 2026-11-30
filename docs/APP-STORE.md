@@ -16,7 +16,8 @@
 | Listing, privacy answers, age rating | Ishan, Veer signs off the words | Drafts below |
 | Screenshots | Claude; Veer signs off | Seven, retaken 16 November after the onboarding redesign, in `apps/mobile/store/screenshots/` |
 | A way past the email step without giving an email | Claude; Veer signs off | Done: "Not now" under Join free goes straight into the demo (counted as `email_skipped`). Apple often rejects apps that ask for personal details before features that don't need an account (guideline 5.1.1) |
-| TestFlight on real phones, then submit for review | Ishan | Next |
+| TestFlight on real phones, then submit for review | Ishan | Submitted 16 November |
+| A demo account for App Review (asked for on 30 November, guideline 2.1(a)) | Claude; Ishan sets the password | Section 6 |
 
 ## 1. Once: the developer account
 
@@ -101,11 +102,25 @@ The same list is in `PrivacyInfo.xcprivacy` (financial info aside, which Apple's
 
 ## 6. Notes for the reviewer
 
+**30 November 2026: App Review asked for a demo account** (guideline 2.1(a), Information Needed: "provide a user name and password ... with pre-populated content"; a demo video is not enough). Distill signs in by emailed link, which a reviewer can't open, so one address signs in with a password instead:
+
+- **The account:** `appreview@distillthenoise.com` (mail to it reaches the team through the domain's catch-all). On the sign-in screen that address gets a password box instead of a link; every other address still gets the link, and nothing is ever emailed to it.
+- **The password:** only its scrypt hash is kept, as `APP_REVIEW_PASSWORD_HASH` on Vercel (distill-app, production), next to `APP_REVIEW_EMAIL`. Set both with `pnpm review:account` (apps/web/scripts/review-account.sh): it asks for a password (or makes a random one onto the clipboard) and never shows, saves or sends the password itself. Running it again replaces the password. With either setting missing, the review account is off and that address is like any other.
+- **The content:** the first sign-in makes the account and fills it with a week already lived (apps/web/src/server/review/seed.ts, person.ts): Tess from the golden set (eval/people/tess-37.json, no wearable, San Francisco), her first Ritual accepted, the LED mask let go ($25 a month back), NuFace "Not now", the 18 Reasons cooking class from Explore in her week, notes and answers, and proposals still waiting for a yes. Rules only, so it's instant and costs nothing; once signed in, the app runs as it does for anyone.
+- **Deleting it:** Settings, Delete everything deletes it like any account. The next sign-in makes a new one and fills it again, so Apple can test deletion as often as it likes. A reviewer's own changes are kept until then.
+- **Guessing:** 10 tries per address and 50 in all per 15 minutes on each server instance, and only that one address can ever sign in with a password.
+
+In App Store Connect, App Review Information: tick **Sign-in required**, user name `appreview@distillthenoise.com`, the password from `pnpm review:account`, and these notes:
+
 > Distill is a wellness companion that helps people clear the supplements, apps and routines they picked up from feeds, and shapes a daily "Ritual" around what they keep. It is not a medical app: it never diagnoses or treats, anything a clinician prescribed is never touched, and a message mentioning crisis is answered with the 988 Suicide & Crisis Lifeline.
 >
-> No account is needed: tap Begin, enter a first name, tap a few items, answer the short questions, and on the email screen tap "Not now" to reach your Ritual and the four tabs. Signing in is optional and only keeps the Ritual across devices; it works by an emailed link, which opens in the app.
+> Demo account, pre-filled with a sample person's first week: on the first screen tap "I already have an account", enter the user name above and tap "Send my link". This one account then asks for its password instead of emailing a link. It opens on the Ritual tab, the same on iPhone and iPad.
 >
-> Account deletion: Settings, Delete everything (deletes the account and all its data at once). Privacy policy: Settings, Privacy policy.
+> Things to try: tick something done in today's Ritual. Tap "What's coming up?", choose "Out late tonight" and tap Tell Distill: the next day is reshaped and can be undone. Your things shows the week's let-go (money back), what is suggested to let go (nothing changes unless you choose it), notes, and What Distill knows. Explore shows places in San Francisco and a class she said yes to. Settings has What Distill knows, the privacy policy, sign out and Delete everything.
+>
+> Account deletion: Settings, Delete everything (deletes the account and all its data at once). The demo account can be deleted as often as needed: signing in with it again makes a fresh, pre-filled copy.
+>
+> There is one kind of account. The app also works without one: tap Begin, go through the short onboarding, and tap "Not now" on the email screen; progress then stays on that device.
 >
 > The app shows our web app inside a native shell with: sign-in links that open in the app, a native launch and offline screen, outside links in an in-app browser, keyboard and safe-area handling, and a privacy manifest. Content comes from our own server; there are no ads and no third-party tracking.
 

@@ -104,6 +104,14 @@ export const copy = {
     noAccountsLine: 'Your progress is saved on this device.',
     beginWithout: 'Begin without an account',
     onThisPhone: 'Not now, keep going on this phone',
+    // App Review's demo account only (src/server/review): everyone else gets a link.
+    passwordTitle: 'Enter the password.',
+    passwordLine: 'This account signs in with a password.',
+    passwordLabel: 'Password',
+    passwordSend: 'Sign in',
+    errorPassword: "That password didn't work. Try again.",
+    errorTries: "That's a lot of tries in a short time. Give it a few minutes.",
+    errorSignIn: "We couldn't sign you in just now. Try again in a moment.",
   },
   connect: {
     title: 'Where do your nights come from?',
