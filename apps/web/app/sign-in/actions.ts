@@ -88,10 +88,18 @@ export async function signInWithPassword(_prev: SignInState, form: FormData): Pr
     return again(copy.signIn.errorPassword);
   }
   const client = await supabaseServer();
-  const opened = client ? await openReviewAccount(email).catch(() => null) : null;
+  const opened = client
+    ? await openReviewAccount(email).catch((e: unknown) => {
+        console.error('review account: open', e instanceof Error ? e.message : e);
+        return null;
+      })
+    : null;
   if (!client || !opened) return again(copy.signIn.errorSignIn);
   const { error } = await client.auth.verifyOtp({ token_hash: opened.tokenHash, type: opened.type });
-  if (error) return again(copy.signIn.errorSignIn);
+  if (error) {
+    console.error('review account: verify', error.status, error.code ?? error.message);
+    return again(copy.signIn.errorSignIn);
+  }
   // From the server: the new cookies re-render the layout, which is keyed by who is signed in, so a
   // client-side step after this action would be thrown away with the form.
   redirect('/');

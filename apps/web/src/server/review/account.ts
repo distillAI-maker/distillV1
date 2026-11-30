@@ -43,7 +43,11 @@ function serverDeps(): ReviewDeps | null {
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const databaseUrl = process.env.DATABASE_URL;
-  if (!url || !key || !databaseUrl) return null;
+  if (!url || !key || !databaseUrl) {
+    const missing = [!url && 'SUPABASE_URL', !key && 'SUPABASE_SERVICE_ROLE_KEY', !databaseUrl && 'DATABASE_URL'].filter(Boolean);
+    console.error('review account: missing server settings', missing.join(', '));
+    return null;
+  }
   db ??= database(databaseUrl).db;
   return { admin: createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }), db };
 }
@@ -58,10 +62,15 @@ export async function openReviewAccount(
 ): Promise<{ tokenHash: string; type: EmailOtpType } | null> {
   if (!deps || !isReviewEmail(email)) return null;
   // Answers "already registered" once it exists, which is fine: the link below finds it either way.
-  await deps.admin.auth.admin.createUser({ email, email_confirm: true });
+  const made = await deps.admin.auth.admin.createUser({ email, email_confirm: true });
+  if (made.error && made.error.code !== 'email_exists' && made.error.status !== 422)
+    console.error('review account: create', made.error.status, made.error.code ?? made.error.message);
   const { data, error } = await deps.admin.auth.admin.generateLink({ type: 'magiclink', email });
   const tokenHash = data?.properties?.hashed_token;
-  if (error || !data?.user || !tokenHash) return null;
+  if (error || !data?.user || !tokenHash) {
+    console.error('review account: link', error?.status, error?.code ?? error?.message ?? 'no token');
+    return null;
+  }
   try {
     await seedReviewAccount(deps.db, data.user.id);
   } catch (e) {
