@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useId, useState, type FormEvent } from 'react';
+import { useActionState, useId, useState, type FormEvent } from 'react';
 import { Arrow, Mark } from '../../components/ds/ui';
 import { copy } from '../../lib/copy';
 import { checkEmail } from '../../lib/email';
@@ -40,15 +40,8 @@ export function SignInForm({ expired }: { expired?: boolean }) {
     setSuggestion(null);
   }
 
-  // Signed in: a full load, so the whole app (and its saved progress) opens as the account.
-  useEffect(() => {
-    if (pw.status === 'signed-in') window.location.replace('/');
-  }, [pw.status]);
-
   // App Review's demo account: the one address that signs in with a password, never a link.
   if (state.status === 'password') {
-    const done = pw.status === 'signed-in';
-    const busy = pwPending || done;
     return (
       <form action={passwordAction} className="ds-card si-card" aria-live="polite">
         <h1>{copy.signIn.passwordTitle}</h1>
@@ -69,13 +62,13 @@ export function SignInForm({ expired }: { expired?: boolean }) {
           autoFocus
           aria-invalid={pw.message ? true : undefined}
         />
-        {pw.message && !done ? (
+        {pw.message ? (
           <p className="ds-error" role="alert" style={{ marginBottom: 10 }}>
             {pw.message}
           </p>
         ) : null}
-        <button type="submit" className="ds-primary" disabled={busy} aria-busy={busy || undefined}>
-          {busy ? copy.signIn.signingIn : copy.signIn.passwordSend}
+        <button type="submit" className="ds-primary" disabled={pwPending} aria-busy={pwPending || undefined}>
+          {pwPending ? copy.signIn.signingIn : copy.signIn.passwordSend}
           <Arrow />
         </button>
         <div className="ob-other">

@@ -86,5 +86,25 @@ export async function seedReviewAccount(db: Database, userId: string, now = new 
         break;
     }
   }
+
+  // Today, what has already happened is ticked off, as she would have done. The Ritual tab looks
+  // only at today and the days ahead, so without this a week-old account opens on "Your first day".
+  clock = now;
+  const today = (await engine.state(userId, opts)).ritual.today;
+  const minutesNow = localMinutes(now, REVIEW_TIME_ZONE);
+  for (const part of today.parts) {
+    const at = part.when.at ? clockMinutes(part.when.at) : SLOT_STARTS[part.when.slot];
+    if (part.check || minutesNow < at + 60) continue;
+    await engine.run(userId, { kind: 'part', partId: part.id, date: today.date, done: true }, opts);
+  }
   return true;
 }
+
+/** When a part with no time of its own usually happens, in minutes after midnight. */
+const SLOT_STARTS = { morning: 7 * 60 + 30, midday: 12 * 60 + 30, evening: 18 * 60 + 30, night: 22 * 60 } as const;
+const clockMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+};
+const localMinutes = (at: Date, timeZone: string) =>
+  clockMinutes(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at));

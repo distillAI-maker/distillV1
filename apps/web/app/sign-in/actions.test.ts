@@ -5,6 +5,11 @@ const verifyOtp = vi.fn();
 vi.mock('../../lib/supabase/server', () => ({ supabaseServer: async () => ({ auth: { signInWithOtp, verifyOtp } }) }));
 const hdrs = new Map<string, string>([['host', 'distill-app-nu.vercel.app'], ['x-forwarded-proto', 'https']]);
 vi.mock('next/headers', () => ({ headers: async () => ({ get: (k: string) => hdrs.get(k) ?? null }) }));
+// next/navigation's redirect() throws to end the action; the stand-in throws a marker the tests can see.
+const redirect = vi.fn((to: string) => {
+  throw new Error(`redirect:${to}`);
+});
+vi.mock('next/navigation', () => ({ redirect: (to: string) => redirect(to) }));
 const openReviewAccount = vi.fn();
 vi.mock('../../src/server/review/account', async (original) => ({
   ...(await original<typeof import('../../src/server/review/account')>()),
@@ -83,13 +88,14 @@ describe('App Review’s demo account', () => {
     expect(await signIn(REVIEW, PASSWORD)).toMatchObject({ status: 'error' });
     expect(openReviewAccount).not.toHaveBeenCalled();
   });
-  it('signs in with the right password: the account is opened and the session written like the link’s', async () => {
+  it('signs in with the right password: the account is opened, the session written like the link’s, and the app opens', async () => {
     reviewOn();
     openReviewAccount.mockResolvedValue({ tokenHash: 'hashed-token', type: 'magiclink' });
     verifyOtp.mockResolvedValue({ error: null });
-    expect(await signIn(REVIEW, PASSWORD)).toEqual({ status: 'signed-in', email: REVIEW });
+    await expect(signIn(REVIEW, PASSWORD)).rejects.toThrow('redirect:/');
     expect(openReviewAccount).toHaveBeenCalledWith(REVIEW);
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: 'hashed-token', type: 'magiclink' });
+    expect(redirect).toHaveBeenCalledWith('/');
   });
   it('refuses a wrong password without touching the account', async () => {
     reviewOn();
@@ -97,6 +103,7 @@ describe('App Review’s demo account', () => {
     expect(await signIn(REVIEW, '')).toMatchObject({ message: copy.signIn.errorPassword });
     expect(openReviewAccount).not.toHaveBeenCalled();
     expect(verifyOtp).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
   });
   it('never lets any other address sign in with a password', async () => {
     reviewOn();
@@ -121,6 +128,6 @@ describe('App Review’s demo account', () => {
     reviewOn();
     openReviewAccount.mockResolvedValue({ tokenHash: 'hashed-token', type: 'magiclink' });
     verifyOtp.mockResolvedValue({ error: null });
-    for (let i = 0; i < 15; i++) expect((await signIn(REVIEW, PASSWORD, '10.8.8.8')).status).toBe('signed-in');
+    for (let i = 0; i < 15; i++) await expect(signIn(REVIEW, PASSWORD, '10.8.8.8')).rejects.toThrow('redirect:/');
   });
 });

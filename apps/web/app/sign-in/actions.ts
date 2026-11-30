@@ -1,6 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { copy } from '../../lib/copy';
 import { supabaseServer } from '../../lib/supabase/server';
@@ -8,7 +9,7 @@ import { isReviewEmail, openReviewAccount, reviewPasswordMatches } from '../../s
 
 export interface SignInState {
   /** 'password': App Review's demo account, which signs in with a password instead of a link. */
-  status: 'idle' | 'sent' | 'error' | 'password' | 'signed-in';
+  status: 'idle' | 'sent' | 'error' | 'password';
   email: string;
   message?: string;
 }
@@ -70,8 +71,8 @@ function countWrong(address: string, now = Date.now()) {
 
 /**
  * App Review's demo account: the password is checked against its hash, the account is made and
- * filled if it isn't there (after "Delete everything", say), and the session is written to cookies
- * the same way the emailed link's callback does it. Any other address is refused.
+ * filled if it isn't there (after "Delete everything", say), the session is written to cookies the
+ * same way the emailed link's callback does it, and the app opens. Any other address is refused.
  */
 export async function signInWithPassword(_prev: SignInState, form: FormData): Promise<SignInState> {
   const raw = String(form.get('email') ?? '');
@@ -91,5 +92,7 @@ export async function signInWithPassword(_prev: SignInState, form: FormData): Pr
   if (!client || !opened) return again(copy.signIn.errorSignIn);
   const { error } = await client.auth.verifyOtp({ token_hash: opened.tokenHash, type: opened.type });
   if (error) return again(copy.signIn.errorSignIn);
-  return { status: 'signed-in', email };
+  // From the server: the new cookies re-render the layout, which is keyed by who is signed in, so a
+  // client-side step after this action would be thrown away with the form.
+  redirect('/');
 }

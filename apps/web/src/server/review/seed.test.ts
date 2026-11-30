@@ -13,7 +13,8 @@ import { REVIEW_TIME_ZONE } from './person';
 import { seedReviewAccount } from './seed';
 
 const user = '40000000-0000-4000-8000-00000000a991';
-const now = new Date('2026-11-30T17:00:00Z');
+// Midday in San Francisco: the morning has happened, the night hasn't.
+const now = new Date('2026-11-30T20:00:00Z');
 let db: Database;
 let store: EngineStore;
 let addUser: (id: string) => Promise<unknown>;
@@ -62,6 +63,11 @@ describe('the App Review account', () => {
     const decisions = await store.decisions(user);
     expect(decisions.some((d) => d.stackItemId === 'tess-led' && d.status === 'yes')).toBe(true);
     expect(decisions.some((d) => d.stackItemId === 'tess-nuface' && d.status === 'not-now')).toBe(true);
+    // This morning is ticked off and tonight isn't, so the Ritual tab never says "Your first day".
+    const today = state.ritual.today.parts;
+    expect(today.filter((p) => p.when.slot === 'morning').every((p) => p.check === 'done')).toBe(true);
+    expect(today.filter((p) => p.when.slot === 'night').some((p) => p.check)).toBe(false);
+    expect(state.ritual.week.some((d) => d.parts.some((p) => p.check))).toBe(true);
     // The cooking class she said yes to in Explore is in her week now.
     expect(state.explore.going.map((e) => e.id)).toContain('idea:sf-18-reasons-cooking-class');
     expect(base?.parts.some((p) => p.id === 'part:explore:sf-18-reasons-cooking-class')).toBe(true);
