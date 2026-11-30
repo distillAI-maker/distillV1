@@ -84,6 +84,8 @@ export function Invitation({ accounts = false }: { accounts?: boolean }) {
       const form = new FormData();
       form.set('email', email.trim());
       const sent = await requestMagicLink({ status: 'idle', email: '' }, form);
+      // App Review's demo address signs in with its password, on the sign-in screen.
+      if (sent.status === 'password') return window.location.assign('/sign-in');
       setLink(sent.status === 'sent' ? { state: 'sent', email: sent.email } : { state: 'failed' });
       track(sent.status === 'sent' ? 'link_sent' : 'link_failed');
     } catch {

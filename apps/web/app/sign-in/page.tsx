@@ -6,6 +6,8 @@ import { supabaseConfigured } from '../../lib/env';
 import { SignInForm } from './sign-in-form';
 
 export const metadata: Metadata = { title: 'Sign in' };
+// App Review's demo account is made and filled on its first sign-in (src/server/review): a few seconds.
+export const maxDuration = 60;
 
 export default async function SignInPage({
   searchParams,
