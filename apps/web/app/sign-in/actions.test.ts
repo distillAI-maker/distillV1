@@ -56,7 +56,8 @@ describe('asking for a sign-in email', () => {
   });
 });
 
-describe('App Review’s demo account', () => {
+// Every sign-in here checks a real scrypt hash (about 0.1 s alone, more with the whole suite running).
+describe('App Review’s demo account', { timeout: 30_000 }, () => {
   const REVIEW = 'appreview@distillthenoise.com';
   const PASSWORD = 'correct horse battery staple';
   let hash = '';
@@ -128,6 +129,7 @@ describe('App Review’s demo account', () => {
     reviewOn();
     openReviewAccount.mockResolvedValue({ tokenHash: 'hashed-token', type: 'magiclink' });
     verifyOtp.mockResolvedValue({ error: null });
-    for (let i = 0; i < 15; i++) await expect(signIn(REVIEW, PASSWORD, '10.8.8.8')).rejects.toThrow('redirect:/');
+    // One more than the wrong-password limit.
+    for (let i = 0; i < 11; i++) await expect(signIn(REVIEW, PASSWORD, '10.8.8.8')).rejects.toThrow('redirect:/');
   });
 });
